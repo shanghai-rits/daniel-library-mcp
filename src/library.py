@@ -250,7 +250,11 @@ def _apply_overrides(rows):
     return rows
 
 
+LIVE_ROWS = None
+
 def _load_rows():
+    if LIVE_ROWS is not None:
+        return [dict(r) for r in LIVE_ROWS]
     """Read locations.csv (+route_overrides.json), hot-reloading on mtime change.
 
     The cache key covers both files' mtimes so editing the override alone
@@ -317,7 +321,7 @@ def find_location(query, near=None):
     if raw_id:
         all_rows = _load_rows()
         for r, pid in zip(all_rows, _assign_place_ids(all_rows)):
-            if pid == raw_id:
+            if pid == raw_id or raw_id in [a.strip().lower() for a in r.get("aliases","").split(",")]:
                 if r['type'].lower() == 'transit':
                     return None
                 return r
@@ -1015,6 +1019,8 @@ def _assign_place_ids(rows):
     Stable for a given file content; only the colliding group shifts when
     the CSV changes.
     """
+    if rows and rows[0].get("id"):
+        return [r["id"] for r in rows]
     counts = {}
     ids = []
     for r in rows:
@@ -1091,7 +1097,7 @@ def _match_candidates(query, rows=None):
     for i, r in indexed:
         name = r['name'].upper()
         call_id = _call_id(r)
-        if q in name or (call_id and q in call_id):
+        if q in name or (call_id and q in call_id) or q in r.get("aliases","").upper():
             out.append((i, r, True, 1.0))
             continue
         if len(q) >= 2 and q == _acronym(name):

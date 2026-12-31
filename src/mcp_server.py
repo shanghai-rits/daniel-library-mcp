@@ -9,6 +9,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from PIL import Image
 from models import LibraryStatus, LocationSearchResult, Place, RoutePlan
 
+import live
 import library
 import render_3d
 import selfcheck
@@ -48,6 +49,7 @@ def _image_mime(data):
 
 
 @mcp.tool()
+@live.consistent
 def get_library_map(query: str) -> CallToolResult:
     """Show WHERE a single library location is by pinning it on the floor map.
 
@@ -91,6 +93,7 @@ def get_library_map(query: str) -> CallToolResult:
 
 
 @mcp.tool()
+@live.consistent
 def get_library_directions(destination: str, start: str = None) -> CallToolResult:
     """Show HOW TO WALK to a place by drawing the route on the floor map.
 
@@ -168,6 +171,7 @@ if ENABLE_MCP_APPS:
                   mime_type="text/html;profile=mcp-app",
                   meta={"ui": {"csp": {"resourceDomains": [],
                                        "connectDomains": []}}})
+    @live.consistent
     def library_view() -> str:
         """Interactive route view (single self-contained HTML)."""
         return template.build_view_html()
@@ -185,6 +189,7 @@ def _ui_meta(visibility=None):
 
 
 @mcp.tool(title="Show a 3D model of the route")
+@live.consistent
 def get_route_3d(destination: str, start: str = None,
                  accessible_only: bool = False) -> CallToolResult:
     """Render the walking route as a 3D MODEL of the library building.
@@ -239,6 +244,7 @@ def get_route_3d(destination: str, start: str = None,
 
 
 @mcp.tool(title="Search library locations", meta=_ui_meta())
+@live.consistent
 def search_locations(query: str, limit: int = 5) -> LocationSearchResult:
     """Search library locations by name, acronym, or call number.
 
@@ -258,6 +264,7 @@ def search_locations(query: str, limit: int = 5) -> LocationSearchResult:
 
 
 @mcp.tool(title="Plan a walking route", meta=_ui_meta())
+@live.consistent
 def get_route(destination: str, start: str = None,
               accessible_only: bool = False,
               view_mode: str = "3d") -> RoutePlan:
@@ -295,6 +302,7 @@ def get_route(destination: str, start: str = None,
 
 
 @mcp.tool(title="Show a library place", meta=_ui_meta())
+@live.consistent
 def get_location_detail(place_id: str) -> Place:
     """Full record for one place id from search_locations: name, floor,
     coordinates, call number, and which other floors share the facility.
@@ -309,6 +317,7 @@ def get_location_detail(place_id: str) -> Place:
 
 
 @mcp.tool(title="Show library status", meta=_ui_meta())
+@live.consistent
 def get_library_status() -> LibraryStatus:
     """Current closure/status layer (floor closures, maintenance).
 
@@ -322,6 +331,7 @@ def get_library_status() -> LibraryStatus:
 
 
 @mcp.tool(title="Render a floor-map view", meta=_ui_meta(visibility=["app"]))
+@live.consistent
 def get_map_view(floor: str, center: Optional[list] = None,
                  width: int = 1600, height: int = 1200,
                  plan_id: str = None, route: Optional[list] = None) -> CallToolResult:
@@ -373,4 +383,6 @@ if __name__ == "__main__":
         for problem in asset_problems:
             print(f"  - {problem}", file=sys.stderr)
         sys.exit(1)
+    if live.TOKEN:
+        live.bind(mcp)
     mcp.run(transport="streamable-http")

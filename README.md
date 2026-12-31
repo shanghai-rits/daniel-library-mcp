@@ -86,3 +86,11 @@ mistake.
   server-side 3D PNG (`get_route_3d`) for hosts without iframe support.
 - [ ] Real-time emergency status updates: `get_library_status` reads the
   optional `status.json` (placeholder); needs a real maintainer/feed.
+
+## Editing the map in Ask Admin
+
+In MCP Data, create a source on this server with key `library-map` and editor resource `ui://nav/map-editor.html`. Enable MCP Apps and restart the server so the Ask registry supplies `ASK_DATA_URL` and `ASK_DATA_TOKEN`. Without the token, the server uses its packaged map and leaves the editor endpoints disabled.
+
+Select **Open editor**. Edit a pin or route, preview the result, then save a draft. Compare it with the live revision before publishing. Wait for activation before checking a new lookup. To roll back, load an earlier published revision and publish it again. Loading a revision replaces unsaved changes. Keep the elevator connected on both floors for step-free routing.
+
+Run `PYTHONPATH=src python src/test_live.py` to check preview isolation and validation.
